@@ -1,0 +1,38 @@
+{
+  // Tareas de VS Code para arrancar los 3 proyectos con un solo comando.
+  // Uso: Ctrl+Shift+P -> "Tasks: Run Task" -> "ARRANCAR TODO"
+  // Cada proyecto se abre en su propio terminal, todos agrupados en vista dividida.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "1 - geoApi (3003)",
+      "type": "npm",
+      "script": "dev",
+      "path": "geoApi_nodejs_microservice",
+      "problemMatcher": [],
+      "presentation": { "group": "servidores", "panel": "dedicated" }
+    },
+    {
+      "label": "2 - Node tienda (3000)",
+      "type": "npm",
+      "script": "dev",
+      "path": "PcCOMPONENTES__nodejs",
+      "problemMatcher": [],
+      "presentation": { "group": "servidores", "panel": "dedicated" }
+    },
+    {
+      "label": "3 - React (5173)",
+      "type": "npm",
+      "script": "dev",
+      "path": "PcCOMPONENTES__react",
+      "problemMatcher": [],
+      "presentation": { "group": "servidores", "panel": "dedicated" }
+    },
+    {
+      "label": "ARRANCAR TODO",
+      "dependsOn": ["1 - geoApi (3003)", "2 - Node tienda (3000)", "3 - React (5173)"],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    }
+  ]
+}
