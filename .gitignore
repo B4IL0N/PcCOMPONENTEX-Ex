@@ -4,3 +4,6 @@ PcCOMPONENTES__nodejs/CLAUDE.md
 CLAUDE.md
 CLAUDE.md
 CLAUDE.md
+
+# Secretos: nunca al repositorio (ver los .env.example)
+.env
