@@ -28,7 +28,24 @@ class DireccionesController {
         };
     }
 
-    // TODO (Jesús): getPoblaciones() -> GET /api/Cliente/Direcciones/Poblaciones?codProv=28
+        // Lista de poblaciones de una provincia convertida a nuestro modelo (así solo pasan CPRO, CMUM y DMUN50, no el _id de su BD).
+        // GET /api/Cliente/Direcciones/Poblaciones?codProv=28
+    getPoblaciones() {
+        return async (req, res) => {
+            try {
+                const codProv = req.query.codProv;
+                // Si no nos dicen la provincia, no tiene sentido molestar a la geoApi
+                if (!codProv) {
+                    return res.status(200).json(new ResponseApi(1, '___ tu mensaje ___', null).toPrimitives());
+                }
+                const poblaciones = await this.geoApiService.getPoblaciones(codProv);
+                res.status(200).json(new ResponseApi(0, 'Poblaciones obtenidas', { poblaciones: poblaciones.map(p => p.toPrimitives()) }).toPrimitives());
+            } catch (error) {
+                console.log(`Error en DireccionesController.getPoblaciones: ${error.message}`);
+                res.status(200).json(new ResponseApi(1, `Error al obtener las poblaciones: ${error.message}`, null).toPrimitives());
+            }
+        };
+    }
 }
 
 module.exports = DireccionesController;

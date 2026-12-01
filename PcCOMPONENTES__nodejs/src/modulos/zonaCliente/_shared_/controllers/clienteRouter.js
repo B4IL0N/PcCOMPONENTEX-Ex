@@ -26,8 +26,6 @@ module.exports = function createRouterCliente(dbService,config) {
                                                         });
 
     router.get('/Direcciones/Provincias', direccionesController.getProvincias() );
-    // TODO (Jesús): ruta GET '/Direcciones/Poblaciones'
+    router.get('/Direcciones/Poblaciones', direccionesController.getPoblaciones() );
 
-    return router;
-}
-
+    return router;}

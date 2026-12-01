@@ -1,5 +1,5 @@
 const Provincia = require('../../models/Provincia.js');
-
+const Poblacion = require('../../models/Poblacion.js');
 // El token de la geoApi caduca a los 15 minutos. Lo renovamos un poco antes (14)
 // para no mandar nunca uno que caduque justo por el camino.
 const DURACION_TOKEN_MS = 14 * 60 * 1000;
@@ -70,14 +70,12 @@ class GeoApiService {
     async getProvincias() {
         const datos = await this.peticionGet('/Provincias');
         return datos.provincias.map(provincia => Provincia.fromPrimitives(provincia));
+        }
+    async getPoblaciones(codProv) {
+        const datos = await this.peticionGet(`/Poblaciones?codProv=${codProv}`);
+        return datos.poblaciones.map(poblacion => Poblacion.fromPrimitives(poblacion));
     }
 
-    // Lista de poblaciones de una provincia convertida a nuestro modelo (así solo pasan CPRO, CMUM y DMUN50, no el _id de su BD).
-    // codProv = CPRO de la provincia.
-    async getPoblaciones(codProv) {
-    const datos = await this.peticionGet(`/Poblaciones?codProv=${codProv}`);
-    return datos.poblaciones.map(poblacion => Poblacion.fromPrimitives(poblacion));
-}
 }
 
 module.exports = GeoApiService;
