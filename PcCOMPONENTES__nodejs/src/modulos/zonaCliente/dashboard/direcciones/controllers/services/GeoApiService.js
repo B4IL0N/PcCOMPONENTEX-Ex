@@ -72,7 +72,12 @@ class GeoApiService {
         return datos.provincias.map(provincia => Provincia.fromPrimitives(provincia));
     }
 
-    // TODO (Jesús): getPoblaciones(codProv) siguiendo el patrón de getProvincias.
+    // Lista de poblaciones de una provincia convertida a nuestro modelo (así solo pasan CPRO, CMUM y DMUN50, no el _id de su BD).
+    // codProv = CPRO de la provincia.
+    async getPoblaciones(codProv) {
+    const datos = await this.peticionGet(`/Poblaciones?codProv=${codProv}`);
+    return datos.poblaciones.map(poblacion => Poblacion.fromPrimitives(poblacion));
+}
 }
 
 module.exports = GeoApiService;
