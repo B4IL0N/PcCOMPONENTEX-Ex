@@ -70,7 +70,7 @@ class GeoApiService {
     async getProvincias() {
         const datos = await this.peticionGet('/Provincias');
         return datos.provincias.map(provincia => Provincia.fromPrimitives(provincia));
-        }
+    }
     async getPoblaciones(codProv) {
         const datos = await this.peticionGet(`/Poblaciones?codProv=${codProv}`);
         return datos.poblaciones.map(poblacion => Poblacion.fromPrimitives(poblacion));

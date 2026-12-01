@@ -12,7 +12,7 @@ class DireccionesController {
             clientSecret: geoApiClientSecret
         });
     }
-
+    // getProvincias realiza la petición a la geoApi para obtener la lista de provincias y devuelve un array de objetos planos con CPRO y DPRO.
     // GET /api/Cliente/Direcciones/Provincias
     getProvincias() {
         return async (req, res) => {
@@ -28,15 +28,15 @@ class DireccionesController {
         };
     }
 
-        // Lista de poblaciones de una provincia convertida a nuestro modelo (así solo pasan CPRO, CMUM y DMUN50, no el _id de su BD).
-        // GET /api/Cliente/Direcciones/Poblaciones?codProv=28
+    //comprobamos que venga el codProv, si viene...
+    // geoApi ya dirá si esta OK o no...
     getPoblaciones() {
         return async (req, res) => {
             try {
                 const codProv = req.query.codProv;
                 // Si no nos dicen la provincia, no tiene sentido molestar a la geoApi
                 if (!codProv) {
-                    return res.status(200).json(new ResponseApi(1, '___ tu mensaje ___', null).toPrimitives());
+                    return res.status(200).json(new ResponseApi(1, 'Falta el código de provincia (codProv)', null).toPrimitives());
                 }
                 const poblaciones = await this.geoApiService.getPoblaciones(codProv);
                 res.status(200).json(new ResponseApi(0, 'Poblaciones obtenidas', { poblaciones: poblaciones.map(p => p.toPrimitives()) }).toPrimitives());
