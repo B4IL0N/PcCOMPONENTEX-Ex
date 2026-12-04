@@ -3,6 +3,7 @@
  const GoogleoAuthService=require('./services/GoogleoAuthService.js');
 
  const ResponseApi=require('../../../_shared_/models/ResponseAPI.js');
+ const { ObjectId } = require('mongodb');
  const Cliente=require('../../_shared_/models/Cliente.js');
 
  class AuthController {
@@ -118,10 +119,43 @@
                                 </script>
                             </body>
                         </html>
-                    `);   
+                    `);
             }
         };
     }
-}   
+
+    // Middleware que protege las rutas privadas del cliente (direcciones, etc.).
+    // Se pone DELANTE del endpoint en el router: si el accessToken es válido, deja al cliente en
+    // req.cliente y pasa al siguiente (next); si no, corta aquí con 401 + codigo 2 (acceso prohibido)
+    // y React, al recibir el 401, cierra la sesión y manda al login.
+    verificarAccessToken() {
+        return async (req, res, next) => {
+            try {
+                // La cabecera llega así: "Authorization: Bearer <token>"
+                const cabecera = req.headers['authorization'] || '';
+                if (!cabecera.startsWith('Bearer ')) throw new Error('no se ha enviado el accessToken');
+
+                const payload = this.jwtTokenService.verifyToken(cabecera.split(' ')[1]);
+                if (!payload) throw new Error('accessToken no válido o caducado');
+
+                // Comprobamos que el cliente del token sigue existiendo (y que el email cuadra).
+                // El _id en Mongo es ObjectId, pero en el token viaja como texto: hay que convertirlo.
+                // La contraseña no la traemos: no hace falta para nada a partir de aquí.
+                const cliente = await this.dbService.selectOne(
+                    'clientes',
+                    { _id: new ObjectId(payload._id), 'cuenta.email': payload.email },
+                    { 'cuenta.password': 0 }
+                );
+                if (!cliente) throw new Error('el cliente del token no existe');
+
+                req.cliente = cliente;
+                next();
+            } catch (error) {
+                console.log(`Error en AuthController.verificarAccessToken: ${error.message}`);
+                res.status(401).json(new ResponseApi(2, `Acceso prohibido: ${error.message}`, null).toPrimitives());
+            }
+        };
+    }
+}
 
 module.exports = AuthController ;

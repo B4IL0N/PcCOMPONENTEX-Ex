@@ -43,4 +43,41 @@ export default class ClienteService {
         }
     }
 
+    // ================== DIRECCIONES ==================
+    // Todas van a NUESTRO Node (nunca a la geoApi) y el httpClient ya mete el accessToken.
+    // A diferencia de login/registro, aquí NO capturamos el error para devolver null:
+    // lo dejamos subir para que el hook sepa si fue un 401 (sesión caducada -> login)
+    // o un error normal (mostrar el mensaje).
+
+    static async getProvincias() {
+        const { codigo, mensaje, datos } = await fetchEndPointsCliente.get('/Direcciones/Provincias');
+        if (codigo !== 0) throw new Error(mensaje);
+        return datos.provincias;
+    }
+
+    static async getPoblaciones(codProv) {
+        // encodeURIComponent: por si el código trae algún carácter raro, que no rompa la URL
+        const { codigo, mensaje, datos } = await fetchEndPointsCliente.get(`/Direcciones/Poblaciones?codProv=${encodeURIComponent(codProv)}`);
+        if (codigo !== 0) throw new Error(mensaje);
+        return datos.poblaciones;
+    }
+
+    // Mandamos UNA dirección; Node devuelve el array completo ya actualizado.
+    static async altaDireccion(direccion) {
+        const { codigo, mensaje, datos } = await fetchEndPointsCliente.post('/Direcciones', { direccion });
+        if (codigo !== 0) throw new Error(mensaje);
+        return datos.direcciones;
+    }
+
+    static async modificarDireccion(direccion) {
+        const { codigo, mensaje, datos } = await fetchEndPointsCliente.put(`/Direcciones/${direccion._id}`, { direccion });
+        if (codigo !== 0) throw new Error(mensaje);
+        return datos.direcciones;
+    }
+
+    static async eliminarDireccion(idDireccion) {
+        const { codigo, mensaje, datos } = await fetchEndPointsCliente.delete(`/Direcciones/${idDireccion}`);
+        if (codigo !== 0) throw new Error(mensaje);
+        return datos.direcciones;
+    }
 }

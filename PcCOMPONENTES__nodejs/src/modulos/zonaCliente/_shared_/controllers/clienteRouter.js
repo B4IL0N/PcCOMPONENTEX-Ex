@@ -18,15 +18,18 @@ module.exports = function createRouterCliente(dbService, config) {
     router.get('/LoginGoogleCallback', authController.loginGoogleCallback());
 
     // ---- Direcciones (en su propio controlador, NO en el AuthController) ----
-    // TODO Bloque 3: poner authController.verificarAccessToken() delante de todas estas rutas.
     const direccionesController = new DireccionesController(dbService, {
         geoApiUrl: config.geoApiUrl,
         geoApiClientId: config.geoApiClientId,
         geoApiClientSecret: config.geoApiClientSecret
     });
 
-    router.get('/Direcciones/Provincias', direccionesController.getProvincias());
-    router.get('/Direcciones/Poblaciones', direccionesController.getPoblaciones());
+    // Todas las rutas de direcciones llevan DELANTE el middleware: sin accessToken válido -> 401 + codigo 2.
+    router.get('/Direcciones/Provincias', authController.verificarAccessToken(), direccionesController.getProvincias());
+    router.get('/Direcciones/Poblaciones', authController.verificarAccessToken(), direccionesController.getPoblaciones());
+    router.post('/Direcciones', authController.verificarAccessToken(), direccionesController.alta());
+    router.put('/Direcciones/:idDireccion', authController.verificarAccessToken(), direccionesController.modificar());
+    router.delete('/Direcciones/:idDireccion', authController.verificarAccessToken(), direccionesController.eliminar());
 
     return router;
 }
