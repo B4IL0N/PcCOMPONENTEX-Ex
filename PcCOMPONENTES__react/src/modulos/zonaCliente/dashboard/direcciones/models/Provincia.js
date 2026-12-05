@@ -1,10 +1,10 @@
-// Una provincia tal y como nos la da la geoApi (a través de Node).
-// Solo nos quedamos con lo que usamos: el código (CPRO) y el nombre (PRO).
-// MISMA clase que en Node: si cambias algo aquí, cámbialo allí.
+// Provincia que nos llega de la geoApi (pasando por Node).
+// Solo guardo lo que uso: el código (CPRO) y el nombre (PRO).
+// Es la misma clase que en Node. Si cambio algo aquí hay que cambiarlo también allí.
 class Provincia {
     constructor({ CPRO = '', PRO = '' } = {}) {
-        // Los pasamos a texto y quitamos espacios: el código es "01", no el número 1
-        // (si fuera número perderíamos el cero de delante).
+        // Los paso a texto y quito espacios. El código es "01" y no 1
+        // (si fuera número se perdería el cero).
         this.CPRO = String(CPRO ?? '').trim();
         this.PRO = String(PRO ?? '').trim();
     }

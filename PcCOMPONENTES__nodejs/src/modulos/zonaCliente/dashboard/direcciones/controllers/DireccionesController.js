@@ -4,25 +4,25 @@ const { ValidationError, NotFoundError } = require('../../../../_shared_/models/
 const Direccion = require('../models/Direccion.js');
 const { ObjectId } = require('mongodb');
 
-// ---- Funciones de ayuda (solo las usa este controlador) ----
+// ---- Funciones auxiliares que solo usa este controlador ----
 
-// Pasa las direcciones que hay en Mongo a objetos Direccion para poder trabajar con ellas.
+// Convierte las direcciones de Mongo en objetos Direccion para trabajar con ellas.
 function leerDirecciones(cliente) {
     return (cliente.direcciones || []).map(d => Direccion.fromPrimitives(d));
 }
 
-// Que nadie mande, por ejemplo, Madrid como provincia y un pueblo de Álava como población.
+// Comprueba que la población es de la provincia elegida (que no manden Madrid con un pueblo de Álava).
 function comprobarProvinciaPoblacion(direccion) {
     if (direccion.poblacion.CPRO !== direccion.provincia.CPRO) {
         throw new ValidationError('La población no pertenece a la provincia elegida');
     }
 }
 
-// REGLA DE LA PREDETERMINADA (la usan alta y modificar).
-// "elegida" es la dirección que se está guardando; "otras" son las demás del cliente.
-// - Si la elegida es predeterminada: se lo quitamos a las demás DE SU MISMO TIPO (envío o facturación).
-// - Si no lo es, pero no queda ninguna predeterminada de su tipo (p. ej. es la primera): pasa a serlo ella.
-// Así siempre hay exactamente UNA predeterminada por tipo.
+// Regla de la predeterminada (la usan alta y modificar).
+// elegida = la dirección que se está guardando, otras = el resto de direcciones del cliente.
+// - Si la elegida es predeterminada, se lo quito a las demás de su mismo tipo (envío o facturación).
+// - Si no lo es pero no queda ninguna predeterminada de su tipo (por ejemplo si es la primera), pasa a serlo ella.
+// Así siempre hay una sola predeterminada de cada tipo.
 function aplicarPredeterminada(otras, elegida) {
     const delMismoTipo = otras.filter(d => d.tipo === elegida.tipo);
     if (elegida.esPredeterminada) {
@@ -32,8 +32,8 @@ function aplicarPredeterminada(otras, elegida) {
     }
 }
 
-// Controlador de todo lo relacionado con las direcciones del cliente.
-// Va aparte del AuthController: ese solo se encarga de la autenticación.
+// Controlador de las direcciones del cliente.
+// Va separado del AuthController, que solo se encarga de la autenticación.
 class DireccionesController {
     constructor(dbService, { geoApiUrl, geoApiClientId, geoApiClientSecret }) {
         this.dbService = dbService;
@@ -49,11 +49,11 @@ class DireccionesController {
         return async (req, res) => {
             try {
                 const provincias = await this.geoApiService.getProvincias();
-                // Pasamos los modelos a objetos planos antes de mandarlos a React
+                // Paso los modelos a objetos normales antes de mandarlos a React
                 res.status(200).json(new ResponseApi(0, 'Provincias obtenidas', { provincias: provincias.map(p => p.toPrimitives()) }).toPrimitives());
             } catch (error) {
                 console.log(`Error en DireccionesController.getProvincias: ${error.message}`);
-                // Status 200 + codigo 1, como hace el AuthController: el 401 lo reservamos para "sesión no válida".
+                // Status 200 con codigo 1, igual que en el AuthController. El 401 lo dejo solo para cuando la sesión no vale.
                 res.status(200).json(new ResponseApi(1, `Error al obtener las provincias: ${error.message}`, null).toPrimitives());
             }
         };
@@ -65,7 +65,7 @@ class DireccionesController {
         return async (req, res) => {
             try {
                 const codProv = req.query.codProv;
-                // Si no nos dicen la provincia, no tiene sentido molestar a la geoApi
+                // Si no llega la provincia no llamo a la geoApi, no hace falta
                 if (!codProv) {
                     return res.status(200).json(new ResponseApi(1, 'Falta el código de provincia (codProv)', null).toPrimitives());
                 }
@@ -78,8 +78,8 @@ class DireccionesController {
         };
     }
 
-    // Guarda en Mongo el array COMPLETO ya calculado por el servidor y lo devuelve en formato plano
-    // (React lo usa para refrescar su lista). Nunca guardamos un array que venga de React.
+    // Guarda en Mongo el array completo que ha montado el servidor y lo devuelve como objetos normales
+    // para que React actualice la lista. Nunca se guarda un array que venga de React.
     async guardarDirecciones(idCliente, direcciones) {
         const primitivas = direcciones.map(d => d.toPrimitives());
         const resultado = await this.dbService.updateOne('clientes', { _id: idCliente }, { $set: { direcciones: primitivas } });
@@ -91,12 +91,12 @@ class DireccionesController {
     alta() {
         return async (req, res) => {
             try {
-                // Si React manda un _id, lo ignoramos: el _id de una dirección nueva lo pone el SERVIDOR.
+                // Si React manda un _id no lo uso, el _id de una dirección nueva lo pone el servidor.
                 const datos = req.body?.direccion ?? {};
                 const nueva = new Direccion({ ...datos, _id: new ObjectId().toString() }); // lanza ValidationError si falta algo
                 comprobarProvinciaPoblacion(nueva);
 
-                // Partimos de lo que hay en la BD de ESTE cliente (req.cliente lo dejó verificarAccessToken).
+                // Parto de las direcciones que tiene este cliente en la BD (req.cliente lo deja verificarAccessToken).
                 const direcciones = leerDirecciones(req.cliente);
                 aplicarPredeterminada(direcciones, nueva);
                 direcciones.push(nueva);
@@ -117,18 +117,18 @@ class DireccionesController {
                 const { idDireccion } = req.params;
                 const direcciones = leerDirecciones(req.cliente);
 
-                // Solo se puede modificar una dirección que sea de ESTE cliente.
+                // Solo se puede modificar una dirección de este cliente.
                 const actual = direcciones.find(d => d._id === idDireccion);
                 if (!actual) throw new NotFoundError('Esa dirección no existe en tu cuenta');
 
-                // El _id y el tipo (envío/facturación) NO se pueden cambiar: los cogemos de la que ya había.
+                // El _id y el tipo no se pueden cambiar, así que los cojo de la dirección que ya había.
                 const datos = req.body?.direccion ?? {};
                 const editada = new Direccion({ ...datos, _id: actual._id, tipo: actual.tipo });
                 comprobarProvinciaPoblacion(editada);
 
                 const otras = direcciones.filter(d => d._id !== idDireccion);
                 aplicarPredeterminada(otras, editada);
-                // Sustituimos la antigua por la editada, manteniendo el orden de la lista.
+                // Cambio la antigua por la editada sin cambiar el orden de la lista.
                 const actualizadas = direcciones.map(d => d._id === idDireccion ? editada : d);
 
                 const guardadas = await this.guardarDirecciones(req.cliente._id, actualizadas);
@@ -146,14 +146,14 @@ class DireccionesController {
                 const { idDireccion } = req.params;
                 const direcciones = leerDirecciones(req.cliente);
 
-                // Solo se puede borrar una dirección de ESTE cliente
+                // Solo se puede borrar una dirección de este cliente
                 const borrada = direcciones.find(d => d._id === idDireccion);
                 if (!borrada) throw new NotFoundError('Esa dirección no existe en tu cuenta');
 
-                // Nos quedamos con todas MENOS la borrada
+                // Me quedo con todas menos la borrada
                 const quedan = direcciones.filter(d => d._id !== idDireccion);
 
-                // Si la borrada era la predeterminada y quedan otras de SU tipo -> la primera que quede pasa a serlo
+                // Si la borrada era la predeterminada y quedan otras de su tipo, la primera que quede pasa a serlo
                 if (borrada.esPredeterminada) {
                     const otra = quedan.find(d => d.tipo === borrada.tipo);
                     if (otra) otra.esPredeterminada = true; // la primera que quede de ese tipo pasa a ser predeterminada

@@ -52,4 +52,11 @@ button.dropdown-item {
     opacity: .5;
 }
 
+/* Badge de "Predeterminada": pequeño y con el naranja de PcComponentes */
+.badge-predeterminada {
+    background-color: #ff6a00;
+    color: #fff;
+    font-weight: 600;
+}
+
 

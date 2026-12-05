@@ -124,10 +124,10 @@
         };
     }
 
-    // Middleware que protege las rutas privadas del cliente (direcciones, etc.).
-    // Se pone DELANTE del endpoint en el router: si el accessToken es válido, deja al cliente en
-    // req.cliente y pasa al siguiente (next); si no, corta aquí con 401 + codigo 2 (acceso prohibido)
-    // y React, al recibir el 401, cierra la sesión y manda al login.
+    // Middleware para proteger las rutas privadas del cliente (como las direcciones).
+    // Va delante del endpoint en el router. Si el accessToken vale, guarda el cliente en
+    // req.cliente y llama a next(). Si no, responde 401 con codigo 2 (acceso prohibido)
+    // y React al recibir el 401 cierra la sesión y manda al login.
     verificarAccessToken() {
         return async (req, res, next) => {
             try {
@@ -138,9 +138,9 @@
                 const payload = this.jwtTokenService.verifyToken(cabecera.split(' ')[1]);
                 if (!payload) throw new Error('accessToken no válido o caducado');
 
-                // Comprobamos que el cliente del token sigue existiendo (y que el email cuadra).
-                // El _id en Mongo es ObjectId, pero en el token viaja como texto: hay que convertirlo.
-                // La contraseña no la traemos: no hace falta para nada a partir de aquí.
+                // Miro que el cliente del token siga existiendo y que el email coincida.
+                // En Mongo el _id es ObjectId pero en el token va como texto, por eso lo convierto.
+                // La contraseña no la traigo porque no hace falta.
                 const cliente = await this.dbService.selectOne(
                     'clientes',
                     { _id: new ObjectId(payload._id), 'cuenta.email': payload.email },

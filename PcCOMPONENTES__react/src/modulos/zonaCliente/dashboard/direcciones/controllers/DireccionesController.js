@@ -4,13 +4,13 @@ import Direccion from '../models/Direccion.js';
 import Provincia from '../models/Provincia.js';
 import Poblacion from '../models/Poblacion.js';
 
-// Controlador de direcciones (lado React).
-// Hace de intermediario entre los hooks y el servicio: llama al servicio, convierte lo que llega
-// a nuestros modelos y actualiza el store. No tiene JSX ni hooks de React.
+// Controlador de direcciones de React.
+// Está entre los hooks y el servicio: llama al servicio, pasa lo que llega a nuestros modelos
+// y actualiza el store. Aquí no hay JSX ni hooks.
 
-// Guarda en el store las direcciones que ha devuelto Node (la ÚNICA fuente de verdad)
-// y las devuelve. Pasan por el modelo para asegurarnos de que llegan con la forma correcta.
-// Usamos useStore.getState() porque aquí no estamos dentro de un componente.
+// Guarda en el store las direcciones que devuelve Node (las que valen son siempre las del servidor)
+// y las devuelve. Las paso por el modelo para que tengan la forma correcta.
+// Uso useStore.getState() porque esto no es un componente.
 function actualizarStore(direccionesServidor) {
     const direcciones = direccionesServidor.map(d => Direccion.fromPrimitives(d).toPrimitives());
     useStore.getState().setCliente({ direcciones });
@@ -21,18 +21,23 @@ export default class DireccionesController {
 
     static async cargarProvincias() {
         const provincias = await ClienteService.getProvincias();
-        return provincias.map(p => Provincia.fromPrimitives(p));
+        // La geoApi no las devuelve ordenadas, así que las ordeno por nombre para el desplegable.
+        return provincias
+            .map(p => Provincia.fromPrimitives(p))
+            .sort((a, b) => a.PRO.localeCompare(b.PRO, 'es'));
     }
 
     static async cargarPoblaciones(codProv) {
         const poblaciones = await ClienteService.getPoblaciones(codProv);
-        return poblaciones.map(p => Poblacion.fromPrimitives(p));
+        return poblaciones
+            .map(p => Poblacion.fromPrimitives(p))
+            .sort((a, b) => a.DMUN50.localeCompare(b.DMUN50, 'es'));
     }
 
-    // Sirve para ALTA y para MODIFICAR: si la dirección ya tiene _id es que existe -> modificar.
+    // Sirve para alta y para modificar: si la dirección ya tiene _id es que ya existe, así que es modificar.
     static async guardarDireccion(datosFormulario) {
-        // new Direccion(...) lanza ValidationError si falta algo: así nunca mandamos
-        // a Node una dirección incompleta (aunque Node lo vuelve a comprobar).
+        // new Direccion(...) lanza ValidationError si falta algo, así no se manda a Node
+        // una dirección incompleta (aunque Node lo vuelve a comprobar).
         const direccion = new Direccion(datosFormulario).toPrimitives();
 
         const direccionesServidor = direccion._id

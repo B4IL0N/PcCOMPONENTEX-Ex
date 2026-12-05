@@ -1,11 +1,16 @@
 import './LayoutDashBoard.css';
-import { Outlet, useNavigate } from 'react-router';
+import { Outlet, useNavigate, Navigate } from 'react-router';
 import useDashBoardOptions from '../controllers/hooks/DashBoardOptions.Hook.js';
 import IconPc from '../../../../_shared_/views/IconPc.jsx';
+import useStore from '../../../../_shared_/controllers/hooks/zustandState/zustandGlobalState.Hook.js';
 
 export default function LayoutDashBoard() {
     const navigate = useNavigate();
     const { dashBoardOptions } = useDashBoardOptions();
+    // El panel del cliente es privado, si no hay sesión (o la ha cerrado un 401) se va al login.
+    const sesionIniciada = useStore(state => state.sesionIniciada);
+
+    if (!sesionIniciada) return <Navigate to="/Cliente/LoginRegistro" replace />;
 
     return (
         <div className="container">

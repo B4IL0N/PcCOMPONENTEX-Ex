@@ -44,10 +44,10 @@ export default class ClienteService {
     }
 
     // ================== DIRECCIONES ==================
-    // Todas van a NUESTRO Node (nunca a la geoApi) y el httpClient ya mete el accessToken.
-    // A diferencia de login/registro, aquí NO capturamos el error para devolver null:
-    // lo dejamos subir para que el hook sepa si fue un 401 (sesión caducada -> login)
-    // o un error normal (mostrar el mensaje).
+    // Todas llaman a nuestro Node (nunca a la geoApi) y el httpClient ya pone el accessToken.
+    // A diferencia de login y registro, aquí no capturo el error para devolver null.
+    // Lo dejo pasar para que el hook sepa si es un 401 (sesión caducada -> login)
+    // o un error normal (enseñar el mensaje).
 
     static async getProvincias() {
         const { codigo, mensaje, datos } = await fetchEndPointsCliente.get('/Direcciones/Provincias');
@@ -56,13 +56,13 @@ export default class ClienteService {
     }
 
     static async getPoblaciones(codProv) {
-        // encodeURIComponent: por si el código trae algún carácter raro, que no rompa la URL
+        // encodeURIComponent por si el código lleva algún carácter raro y rompe la URL
         const { codigo, mensaje, datos } = await fetchEndPointsCliente.get(`/Direcciones/Poblaciones?codProv=${encodeURIComponent(codProv)}`);
         if (codigo !== 0) throw new Error(mensaje);
         return datos.poblaciones;
     }
 
-    // Mandamos UNA dirección; Node devuelve el array completo ya actualizado.
+    // Mando una sola dirección y Node devuelve el array entero ya actualizado.
     static async altaDireccion(direccion) {
         const { codigo, mensaje, datos } = await fetchEndPointsCliente.post('/Direcciones', { direccion });
         if (codigo !== 0) throw new Error(mensaje);

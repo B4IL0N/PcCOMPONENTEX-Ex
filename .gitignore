@@ -1,9 +1,9 @@
 node_modules/
 dist/
-PcCOMPONENTES__nodejs/CLAUDE.md
+
+# Notas personales: no se entregan (CLAUDE.md sin barra = en cualquier carpeta)
 CLAUDE.md
-CLAUDE.md
-CLAUDE.md
+GUIA_DEFENSA.md
 
 # Secretos: nunca al repositorio (ver los .env.example)
 .env

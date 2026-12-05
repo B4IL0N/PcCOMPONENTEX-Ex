@@ -13,7 +13,7 @@ const config={
     googleClientId: process.env.GOOGLE_CLIENT_ID,
     googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
     googleRedirectUri: process.env.GOOGLE_REDIRECT_URI,
-    // geoApi: Node hace de intermediario, así las credenciales nunca salen del servidor
+    // Datos de la geoApi. Solo los usa Node, así las credenciales no llegan a React
     geoApiUrl: process.env.GEOAPI_URL,
     geoApiClientId: process.env.GEOAPI_CLIENT_ID,
     geoApiClientSecret: process.env.GEOAPI_CLIENT_SECRET

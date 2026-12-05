@@ -1,22 +1,22 @@
 const Provincia = require('../../models/Provincia.js');
 const Poblacion = require('../../models/Poblacion.js');
-// El token de la geoApi caduca a los 15 minutos. Lo renovamos un poco antes (14)
-// para no mandar nunca uno que caduque justo por el camino.
+// El token de la geoApi caduca a los 15 minutos, así que lo renuevo a los 14
+// para no usar uno que caduque justo en ese momento.
 const DURACION_TOKEN_MS = 14 * 60 * 1000;
 
-// Servicio "puente" entre nuestro Node y el microservicio geoApi.
-// Es el ÚNICO sitio que conoce el CLIENT_ID y el CLIENT_SECRET: React nunca los ve.
+// Servicio que hace de puente entre nuestro Node y la geoApi.
+// Es el único sitio que usa el CLIENT_ID y el CLIENT_SECRET, React no los ve nunca.
 class GeoApiService {
     constructor({ geoApiUrl, clientId, clientSecret }) {
         this.geoApiUrl = geoApiUrl;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
-        // Guardamos el token y cuándo lo pedimos, para reutilizarlo en vez de pedir uno en cada petición.
+        // Guardo el token y la hora a la que lo pedí, para no pedir uno nuevo cada vez.
         this.accessToken = null;
         this.fechaToken = 0;
     }
 
-    // Pide un token nuevo a la geoApi (PASO 1 del README).
+    // Pide un token nuevo a la geoApi (paso 1 del README de la geoApi).
     async pedirToken() {
         // Basic = "clientId:clientSecret" pasado a base64
         const credenciales = Buffer.from(`${this.clientId}:${this.clientSecret}`).toString('base64');
@@ -31,14 +31,14 @@ class GeoApiService {
         });
         const { codigo, mensaje, datos } = await respuesta.json();
 
-        // OJO: la geoApi responde SIEMPRE con status 200; si algo va mal nos lo dice en "codigo".
+        // Ojo: la geoApi siempre responde con status 200, si algo falla lo dice en codigo.
         if (codigo !== 0) throw new Error(`geoApi no da el token: ${mensaje}`);
 
         this.accessToken = datos.accessToken;
         this.fechaToken = Date.now();
     }
 
-    // Devuelve un token válido: el que ya tenemos si es reciente, o uno nuevo si no.
+    // Devuelve el token que ya tengo si no es viejo, y si no pide uno nuevo.
     async getToken() {
         const caducado = Date.now() - this.fechaToken > DURACION_TOKEN_MS;
         if (!this.accessToken || caducado) {
@@ -47,9 +47,9 @@ class GeoApiService {
         return this.accessToken;
     }
 
-    // Hace un GET a la geoApi con el token y devuelve los "datos" de la respuesta (PASO 2 del README).
-    // Si la geoApi dice que el token no vale (codigo 2: caducado o geoApi reiniciada),
-    // lo tiramos, pedimos otro y lo intentamos UNA vez más.
+    // Hace el GET a la geoApi con el token y devuelve los datos (paso 2 del README).
+    // Si responde codigo 2 (token caducado o la geoApi se ha reiniciado)
+    // pido otro token y lo vuelvo a intentar, pero solo una vez.
     async peticionGet(ruta, reintentar = true) {
         const token = await this.getToken();
         const respuesta = await fetch(`${this.geoApiUrl}${ruta}`, {
@@ -66,7 +66,7 @@ class GeoApiService {
         return datos;
     }
 
-    // Lista de provincias convertida a nuestro modelo (así solo pasan CPRO y PRO, no el _id de su BD).
+    // Devuelve las provincias convertidas a nuestro modelo Provincia (solo CPRO y PRO).
     async getProvincias() {
         const datos = await this.peticionGet('/Provincias');
         return datos.provincias.map(provincia => Provincia.fromPrimitives(provincia));

@@ -2,7 +2,10 @@ import './MiniDireccion.css';
 import Swal from 'sweetalert2';
 import withReactContent from 'sweetalert2-react-content'
 
-function MiniDireccion() {
+// Para enseñar 'Autónomo' en vez de 'autonomo', que es como se guarda en la BD
+const NOMBRE_TIPO_CLIENTE = { particular: 'Particular', autonomo: 'Autónomo', empresa: 'Empresa' };
+
+function MiniDireccion({ direccion, onModificar, onEliminar }) {
 
     function btnEliminarClick() {
         const MySwal = withReactContent(Swal);
@@ -16,13 +19,7 @@ function MiniDireccion() {
             confirmButtonText: 'Eliminar',
             cancelButtonText: 'Cancelar'
         }).then((result) => {
-            if (result.isConfirmed) {
-                MySwal.fire(
-                    'Eliminado!',
-                    'La dirección ha sido eliminada.',
-                    'success'
-                );
-            }
+            if (result.isConfirmed) onEliminar(direccion._id);
         });
     }
 
@@ -33,16 +30,30 @@ function MiniDireccion() {
                     <div className="row">
                         <div className="col-9">
                             <div className='d-flex flex-column justify-content-between mb-2'>
-                                <button className='btn btn-outline-secondary btn-sm w-25' disabled>Predeterminada</button>                                
-                                <p className='card-text mt-2'><strong>NOMBRE APELLIDOS</strong></p>
-                                <p className='card-text'>...datos de direccion: Calle, numero, piso, puerta, etc ... CP POBLACION - PROVINCIA, Pais</p>
+                                {/* Badge solo si es la predeterminada. align-self-start es para que no ocupe todo el ancho */}
+                                {direccion.esPredeterminada && (
+                                    <span className='badge badge-predeterminada align-self-start'>Predeterminada</span>
+                                )}
+                                <p className='card-text mt-2'>
+                                    <strong>{direccion.tipoCliente === 'empresa' ? direccion.empresa : `${direccion.nombre} ${direccion.apellidos}`}</strong>
+                                </p>
+                                {/* Solo en facturación: tipo de cliente y NIF o CIF (CIF si es empresa) */}
+                                {direccion.tipo === 'facturacion' && (
+                                    <p className='card-text'>
+                                        {NOMBRE_TIPO_CLIENTE[direccion.tipoCliente]} · {direccion.tipoCliente === 'empresa' ? 'CIF' : 'NIF'}: {direccion.nifCif}
+                                    </p>
+                                )}
+                                <p className='card-text'>
+                                    {direccion.direccion}, {direccion.datosAdicionales}<br />
+                                    {direccion.cp} {direccion.poblacion.DMUN50} - {direccion.provincia.PRO}, {direccion.pais}
+                                </p>
                             </div>
                         </div>
 
                         <div className="col-3">
                             <div className='d-flex justify-content-end gap-2'>
                                 <button className='btn btn-outline-secondary btn-sm me-2' onClick={ btnEliminarClick}>Eliminar</button>
-                                <button className='btn btn-outline-secondary btn-sm' data-bs-toggle="modal" data-bs-target="#modalDirecciones">Modificar</button>
+                                <button className='btn btn-outline-secondary btn-sm' onClick={() => onModificar(direccion)}>Modificar</button>
                             </div>
                         </div>
                     </div>

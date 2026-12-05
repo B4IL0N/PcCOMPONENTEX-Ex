@@ -1,10 +1,10 @@
-// Una provincia tal y como nos la da la geoApi.
-// Solo nos quedamos con lo que usamos: el código (CPRO) y el nombre (PRO).
-// El _id de Mongo de la geoApi no nos sirve para nada, así que no lo guardamos.
+// Provincia que nos llega de la geoApi.
+// Solo guardo lo que uso: el código (CPRO) y el nombre (PRO).
+// El _id de la BD de la geoApi no lo necesito, así que no lo guardo.
 class Provincia {
     constructor({ CPRO = '', PRO = '' } = {}) {
-        // Los pasamos a texto y quitamos espacios: el código es "01", no el número 1
-        // (si fuera número perderíamos el cero de delante).
+        // Los paso a texto y quito espacios. El código es "01" y no 1
+        // (si fuera número se perdería el cero).
         this.CPRO = String(CPRO ?? '').trim();
         this.PRO = String(PRO ?? '').trim();
     }
